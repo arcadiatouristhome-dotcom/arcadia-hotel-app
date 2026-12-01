@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -55,7 +56,8 @@ function App() {
   const [showRegister, setShowRegister] = useState(false);
   const [, setClock] = useState(Date.now());
 
-  // Detect the Management Portal URL on both StackBlitz and GitHub Pages.
+  // Correctly detects the Management Portal on GitHub Pages.
+  // GitHub Pages URL includes /arcadia-hotel-app/ before /owner-portal.
   const currentPath = window.location.pathname.replace(/\/+$/, '');
   const isOwnerPortal = currentPath.endsWith('/owner-portal');
 
@@ -223,7 +225,7 @@ function App() {
 
   const vacantCount = rooms.length - occupiedCount;
 
-  // Show the separate Management Portal.
+  // Load the separate Management Portal.
   if (isOwnerPortal) {
     return <OwnerPortal />;
   }
