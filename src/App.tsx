@@ -41,8 +41,8 @@ function formatCountdown(checkOut: string | null): string {
   const minutes = totalMinutes % 60;
 
   return days > 0
-    ? `${days}d ${hours}h${minutes}m remaining`
-    : `${hours}h${minutes}m remaining`;
+    ? `${days}d ${hours}h ${minutes}m remaining`
+    : `${hours}h ${minutes}m remaining`;
 }
 
 function checkIsOwnerPortal(): boolean {
@@ -206,7 +206,34 @@ function App() {
       }
 
       setLoginError(
-        `${firebaseError.code || 'unknown'}: ${explanation}` ); } }  async function handleLogout() { await signOut(auth); setShowRegister(false); setPreselectedRoom(''); }  async function handleRoomClick(room: Room) { setRoomError(''); const status = getRoomStatus(room);  // 1. VACANT -> Open Guest Register pre-selected to this room if (status === 'vacant') { setPreselectedRoom(String(room.number)); setShowRegister(true); return; }  setRoomActionLoading(room.number);  try { // 2. OCCUPIED -> Confirm actual checkout & move to CLEANING if (status === 'occupied') { const guestLabel = room.guestName && room.guestName !== 'Not entered' ? ` (${room.guestName})`
+        `${firebaseError.code || 'unknown'}: ${explanation}`
+      );
+    }
+  }
+
+  async function handleLogout() {
+    await signOut(auth);
+    setShowRegister(false);
+    setPreselectedRoom('');
+  }
+
+  async function handleRoomClick(room: Room) {
+    setRoomError('');
+    const status = getRoomStatus(room);
+
+    if (status === 'vacant') {
+      setPreselectedRoom(String(room.number));
+      setShowRegister(true);
+      return;
+    }
+
+    setRoomActionLoading(room.number);
+
+    try {
+      if (status === 'occupied') {
+        const guestLabel =
+          room.guestName && room.guestName !== 'Not entered'
+            ? ` (${room.guestName})`
             : '';
 
         const confirmed = window.confirm(
@@ -219,7 +246,6 @@ function App() {
         return;
       }
 
-      // 3. CLEANING -> Confirm housekeeping done & mark VACANT
       if (status === 'cleaning') {
         const cleaned = window.confirm(
           `Mark Room ${room.number} as Clean & Ready for guests?`
