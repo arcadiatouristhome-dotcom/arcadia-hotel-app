@@ -1,0 +1,429 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: #f1f5f9;
+  color: #172033;
+  font-family: Arial, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* LOGIN PAGE */
+
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #f1f5f9;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+}
+
+.login-card h1 {
+  margin: 0;
+  color: #17365d;
+  text-align: center;
+  font-size: 28px;
+}
+
+.login-subtitle {
+  margin: 10px 0 30px;
+  color: #64748b;
+  text-align: center;
+}
+
+.login-card label {
+  display: block;
+  margin: 18px 0 7px;
+  font-weight: bold;
+  color: #334155;
+}
+
+.login-card input {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 16px;
+}
+
+.login-error {
+  padding: 10px;
+  color: #991b1b;
+  background: #fee2e2;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.login-button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 25px;
+  border: none;
+  border-radius: 8px;
+  background: #17365d;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.login-button:hover {
+  background: #244b78;
+}
+
+/* LOADING */
+
+.loading-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #17365d;
+}
+
+/* MAIN APPLICATION */
+
+.app-container {
+  min-height: 100vh;
+}
+
+/* HEADER */
+
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px 5%;
+  background: #17365d;
+  color: #ffffff;
+}
+
+.top-header h1 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.top-header p {
+  margin: 5px 0 0;
+  color: #dbeafe;
+  font-size: 14px;
+}
+
+.logout-button {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #17365d;
+  font-weight: bold;
+}
+
+.logout-button:hover {
+  background: #e2e8f0;
+}
+
+/* NAVIGATION */
+
+.main-navigation {
+  display: flex;
+  gap: 10px;
+  padding: 14px 5%;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.nav-button {
+  padding: 13px 20px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.nav-button.active {
+  border-color: #17365d;
+  background: #17365d;
+  color: #ffffff;
+}
+
+.nav-button:hover {
+  border-color: #17365d;
+}
+
+/* ROOM DASHBOARD */
+
+.dashboard {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 22px;
+}
+
+.dashboard h2 {
+  margin: 0 0 22px;
+  color: #17365d;
+  font-size: 25px;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+.summary-card {
+  min-height: 105px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px;
+  border-radius: 11px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.summary-card span {
+  margin-bottom: 9px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.summary-card strong {
+  color: #17365d;
+  font-size: 30px;
+}
+
+.total-card {
+  border-left: 5px solid #17365d;
+}
+
+.vacant-card {
+  border-left: 5px solid #22c55e;
+}
+
+.occupied-card {
+  border-left: 5px solid #ef4444;
+}
+
+/* ROOM SECTIONS */
+
+.room-section {
+  margin-top: 28px;
+  padding: 22px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.room-section h3 {
+  margin: 0 0 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e2e8f0;
+  color: #17365d;
+  font-size: 19px;
+}
+
+/* ROOM GRID */
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+/* ROOM TILES */
+
+.room-tile {
+  min-width: 0;
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 5px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.room-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.room-tile:active {
+  transform: scale(0.98);
+}
+
+.room-tile.vacant {
+  background: #22c55e;
+  border-color: #16a34a;
+}
+
+.room-tile.occupied {
+  background: #ef4444;
+  border-color: #dc2626;
+}
+
+.room-tile .room-number {
+  display: block;
+  color: #172033;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.room-tile .room-countdown {
+  display: block;
+  max-width: 100%;
+  color: #172033;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.room-tile:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+/* DASHBOARD INSTRUCTION */
+
+.room-instruction {
+  margin: 25px 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* MESSAGES */
+
+.register-message {
+  margin: 20px 0;
+  padding: 14px;
+  border-radius: 8px;
+  font-weight: bold;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.register-message.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.register-message.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 700px) {
+  .top-header {
+    padding: 16px 4%;
+  }
+
+  .top-header h1 {
+    font-size: 21px;
+  }
+
+  .main-navigation {
+    padding: 12px 4%;
+  }
+
+  .nav-button {
+    flex: 1;
+    padding: 12px 8px;
+    font-size: 12px;
+  }
+
+  .dashboard {
+    padding: 20px 12px;
+  }
+
+  .summary-cards {
+    gap: 9px;
+  }
+
+  .summary-card {
+    min-height: 90px;
+    padding: 12px;
+  }
+
+  .summary-card span {
+    font-size: 12px;
+  }
+
+  .summary-card strong {
+    font-size: 25px;
+  }
+
+  .room-section {
+    padding: 15px;
+  }
+
+  .room-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .top-header h1 {
+    font-size: 18px;
+  }
+
+  .logout-button {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .summary-card {
+    padding: 9px;
+  }
+
+  .summary-card strong {
+    font-size: 22px;
+  }
+
+  .room-tile .room-number {
+    font-size: 23px;
+  }
+}

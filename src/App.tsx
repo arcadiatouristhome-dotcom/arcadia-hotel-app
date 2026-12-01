@@ -1,0 +1,394 @@
+
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  type User
+} from 'firebase/auth';
+
+import { auth, authPersistence } from './firebase';
+import GuestRegister from './GuestRegister';
+import OwnerPortal from './OwnerPortal';
+
+import {
+  initializeRooms,
+  subscribeToRooms,
+  markRoomOccupied,
+  confirmRoomCheckout
+} from './roomService';
+
+import type { Room } from './roomService';
+
+function formatCountdown(checkOut: string | null): string {
+  if (!checkOut) return 'CHECKOUT TIME NOT SET';
+
+  const remaining = new Date(checkOut).getTime() - Date.now();
+
+  if (Number.isNaN(remaining)) return 'INVALID CHECKOUT TIME';
+  if (remaining <= 0) return 'CHECKOUT DUE';
+
+  const totalMinutes = Math.floor(remaining / 60000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+
+  return days > 0
+    ? `${days}d ${hours}h ${minutes}m remaining`
+    : `${hours}h ${minutes}m remaining`;
+}
+
+function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [email, setEmail] = useState('arcadiatouristhome@gmail.com');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [roomError, setRoomError] = useState('');
+  const [roomActionLoading, setRoomActionLoading] = useState<number | null>(null);
+
+  const [showRegister, setShowRegister] = useState(false);
+  const [, setClock] = useState(Date.now());
+
+  const isOwnerPortal =
+    window.location.pathname.replace(/\/+$/, '') === '/owner-portal';
+
+  useEffect(() => {
+    let unsubscribe = () => {};
+
+    authPersistence
+      .then(() => {
+        unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+          setUser(currentUser);
+          setLoading(false);
+        });
+      })
+      .catch((error) => {
+        console.error('Authentication setup error:', error);
+        setLoginError(
+          'Authentication setup failed: ' + error.message
+        );
+        setLoading(false);
+      });
+
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setRooms([]);
+      setRoomsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
+    setRoomsLoading(true);
+    setRoomError('');
+
+    initializeRooms()
+      .then(() => {
+        if (cancelled) return;
+
+        unsubscribe = subscribeToRooms(
+          (updatedRooms) => {
+            setRooms(updatedRooms);
+            setRoomsLoading(false);
+          },
+          (error) => {
+            setRoomError(error.message);
+            setRoomsLoading(false);
+          }
+        );
+      })
+      .catch((error) => {
+        console.error('Room initialization error:', error);
+        setRoomError(
+          'Unable to initialize rooms. Check Firebase connection.'
+        );
+        setRoomsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [user]);
+
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setClock(Date.now()),
+      30000
+    );
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoginError('');
+
+    try {
+      await authPersistence;
+      await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
+    } catch (error) {
+      const firebaseError = error as {
+        code?: string;
+        message?: string;
+      };
+
+      let explanation = firebaseError.message || 'Unknown error';
+
+      switch (firebaseError.code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+          explanation = 'Email or password is incorrect.';
+          break;
+
+        case 'auth/unauthorized-domain':
+          explanation = 'This website domain is not authorised in Firebase.';
+          break;
+
+        case 'auth/operation-not-allowed':
+          explanation = 'Email and Password sign-in is not enabled.';
+          break;
+
+        case 'auth/network-request-failed':
+          explanation = 'Network connection failed.';
+          break;
+
+        case 'auth/too-many-requests':
+          explanation = 'Too many login attempts. Please wait.';
+          break;
+      }
+
+      setLoginError(
+        `${firebaseError.code || 'unknown'}: ${explanation}`
+      );
+    }
+  }
+
+  async function handleLogout() {
+    await signOut(auth);
+    setShowRegister(false);
+  }
+
+  async function handleRoomClick(room: Room) {
+    setRoomError('');
+    setRoomActionLoading(room.number);
+
+    try {
+      if (!room.occupied) {
+        await markRoomOccupied(room.number);
+        return;
+      }
+
+      const confirmed = window.confirm(
+        `Confirm actual checkout for Room ${room.number}?\n\nThis will mark the room as vacant.`
+      );
+
+      if (!confirmed) return;
+
+      await confirmRoomCheckout(room.number);
+
+    } catch (error) {
+      console.error('Room status update error:', error);
+
+      setRoomError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to update room status.'
+      );
+
+    } finally {
+      setRoomActionLoading(null);
+    }
+  }
+
+  const occupiedCount = rooms.filter(
+    (room) => room.occupied
+  ).length;
+
+  const vacantCount = rooms.length - occupiedCount;
+
+  if (isOwnerPortal) {
+    return <OwnerPortal />;
+  }
+
+  if (loading) {
+    return (
+      <div className="loading-screen">
+        <h2>ARCADIA TOURIST HOME</h2>
+        <p>Loading...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="login-screen">
+        <form className="login-card" onSubmit={handleLogin}>
+          <h1>ARCADIA TOURIST HOME</h1>
+          <p className="login-subtitle">
+            Hotel Management System
+          </p>
+
+          <label>Email Address</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+
+          <label>Password</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Enter your ARCADIA password"
+            required
+          />
+
+          {loginError && (
+            <p className="login-error">{loginError}</p>
+          )}
+
+          <button type="submit" className="login-button">
+            LOGIN
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-container">
+      <header className="top-header">
+        <div>
+          <h1>ARCADIA TOURIST HOME</h1>
+          <p>Hotel Management System</p>
+        </div>
+
+        <button
+          className="logout-button"
+          onClick={handleLogout}
+        >
+          LOGOUT
+        </button>
+      </header>
+
+      <nav className="main-navigation">
+        <button
+          className={!showRegister ? 'nav-button active' : 'nav-button'}
+          onClick={() => setShowRegister(false)}
+        >
+          ROOM DASHBOARD
+        </button>
+
+        <button
+          className={showRegister ? 'nav-button active' : 'nav-button'}
+          onClick={() => setShowRegister(true)}
+        >
+          GUEST REGISTER
+        </button>
+      </nav>
+
+      {showRegister ? (
+        <GuestRegister />
+      ) : (
+        <main className="dashboard">
+          <h2>ROOM DASHBOARD</h2>
+
+          {roomError && (
+            <p className="register-message error">
+              {roomError}
+            </p>
+          )}
+
+          {roomsLoading ? (
+            <p>Loading room availability...</p>
+          ) : (
+            <>
+              <section className="summary-cards">
+                <div className="summary-card total-card">
+                  <span>Total Rooms</span>
+                  <strong>{rooms.length}</strong>
+                </div>
+
+                <div className="summary-card vacant-card">
+                  <span>Vacant Rooms</span>
+                  <strong>{vacantCount}</strong>
+                </div>
+
+                <div className="summary-card occupied-card">
+                  <span>Occupied Rooms</span>
+                  <strong>{occupiedCount}</strong>
+                </div>
+              </section>
+
+              {(['Non-AC', 'AC'] as const).map((type) => (
+                <section className="room-section" key={type}>
+                  <h3>{type.toUpperCase()} ROOMS</h3>
+
+                  <div className="room-grid">
+                    {rooms
+                      .filter((room) => room.type === type)
+                      .map((room) => (
+                        <button
+                          key={room.number}
+                          type="button"
+                          className={`room-tile ${
+                            room.occupied ? 'occupied' : 'vacant'
+                          }`}
+                          onClick={() => handleRoomClick(room)}
+                          disabled={roomActionLoading === room.number}
+                          title={
+                            room.occupied
+                              ? 'Click to confirm actual checkout'
+                              : 'Click to mark this room occupied'
+                          }
+                        >
+                          <strong className="room-number">
+                            {room.number}
+                          </strong>
+
+                          <span className="room-countdown">
+                            {roomActionLoading === room.number
+                              ? 'PROCESSING...'
+                              : room.occupied
+                                ? formatCountdown(room.checkOut)
+                                : 'VACANT'}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                </section>
+              ))}
+            </>
+          )}
+
+          <p className="room-instruction">
+            Click a vacant room to mark it occupied. Click an occupied
+            room to confirm actual checkout and make it vacant.
+            Use Guest Register separately when guest details are available.
+          </p>
+        </main>
+      )}
+    </div>
+  );
+}
+
+export default App;

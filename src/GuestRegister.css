@@ -1,0 +1,131 @@
+
+.guest-register {
+  width: 100%;
+  max-width: 900px;
+  margin: 25px auto;
+  padding: 25px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.guest-register h2 {
+  margin: 0;
+  color: #17365d;
+  font-size: 27px;
+}
+
+.guest-subtitle {
+  margin: 8px 0 25px;
+  color: #64748b;
+}
+
+.form-section {
+  margin-bottom: 25px;
+  padding: 22px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.form-section h3 {
+  margin: 0 0 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #dbeafe;
+  color: #17365d;
+  font-size: 20px;
+}
+
+.form-section label {
+  display: block;
+  margin: 17px 0 8px;
+  color: #334155;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.form-section input,
+.form-section select,
+.form-section textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 16px;
+}
+
+.form-section textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.form-section input[type="file"] {
+  padding: 10px;
+  background: #ffffff;
+}
+
+.form-section p {
+  color: #475569;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.register-message {
+  margin: 20px 0;
+  padding: 15px;
+  border-radius: 8px;
+  font-weight: bold;
+  line-height: 1.5;
+}
+
+.register-message.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.register-message.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.save-guest-button {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  margin-top: 20px;
+  border: none;
+  border-radius: 9px;
+  background: #17365d;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.save-guest-button:hover {
+  background: #244b78;
+}
+
+.save-guest-button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .guest-register {
+    margin: 12px auto;
+    padding: 14px;
+  }
+
+  .form-section {
+    padding: 15px;
+  }
+
+  .guest-register h2 {
+    font-size: 23px;
+  }
+}
