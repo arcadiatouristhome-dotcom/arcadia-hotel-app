@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -40,6 +39,19 @@ function formatCountdown(checkOut: string | null): string {
     : `${hours}h ${minutes}m remaining`;
 }
 
+function checkIsOwnerPortal(): boolean {
+  const currentPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const currentHash = window.location.hash.replace(/\/+$/, '').toLowerCase();
+  const searchParams = new URLSearchParams(window.location.search);
+
+  return (
+    currentPath.endsWith('/owner-portal') ||
+    currentHash === '#/owner-portal' ||
+    currentHash === '#owner-portal' ||
+    searchParams.get('portal') === 'owner'
+  );
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,9 +67,21 @@ function App() {
 
   const [showRegister, setShowRegister] = useState(false);
   const [, setClock] = useState(Date.now());
+  const [isOwnerPortal, setIsOwnerPortal] = useState<boolean>(checkIsOwnerPortal);
 
-  const isOwnerPortal =
-    window.location.pathname.replace(/\/+$/, '') === '/owner-portal';
+  useEffect(() => {
+    const handleLocationChange = () => {
+      setIsOwnerPortal(checkIsOwnerPortal());
+    };
+
+    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('popstate', handleLocationChange);
+
+    return () => {
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('popstate', handleLocationChange);
+    };
+  }, []);
 
   useEffect(() => {
     let unsubscribe = () => {};
@@ -223,6 +247,7 @@ function App() {
 
   const vacantCount = rooms.length - occupiedCount;
 
+  // Load the separate Management Portal.
   if (isOwnerPortal) {
     return <OwnerPortal />;
   }
