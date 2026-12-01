@@ -235,7 +235,7 @@ button {
 }
 
 .cleaning-card {
-  border-left: 5px solid #f59e0b;
+  border-left: 5px solid #eab308;
 }
 
 /* ROOM SECTIONS */
@@ -302,8 +302,8 @@ button {
 }
 
 .room-tile.cleaning {
-  background: #fbbf24;
-  border-color: #d97706;
+  background: #fde047;
+  border-color: #eab308;
 }
 
 .room-tile .room-number {
