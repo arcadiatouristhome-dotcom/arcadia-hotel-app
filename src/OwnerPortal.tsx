@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { User } from 'firebase/auth';
@@ -16,7 +15,7 @@ import {
 
 import { auth, authPersistence, db } from './firebase';
 import { subscribeToRooms, ROOM_LIST } from './roomService';
-import type { Room } from './roomService';
+import type { Room, RoomStatus } from './roomService';
 
 import './OwnerPortal.css';
 
@@ -47,6 +46,11 @@ type TransactionFilter =
   | '6months'
   | '1year'
   | 'custom';
+
+function getRoomStatus(room: Room): RoomStatus {
+  if (room.status) return room.status;
+  return room.occupied ? 'occupied' : 'vacant';
+}
 
 function formatCountdown(checkOut: string | null, now: number): string {
   if (!checkOut) return 'CHECKOUT TIME NOT SET';
@@ -433,15 +437,19 @@ export default function OwnerPortal() {
     : ROOM_LIST.filter((room) => room.type === 'Non-AC').length;
 
   const vacantAcRooms = rooms.filter(
-    (room) => room.type === 'AC' && !room.occupied
+    (room) => room.type === 'AC' && getRoomStatus(room) === 'vacant'
   ).length;
 
   const vacantNonAcRooms = rooms.filter(
-    (room) => room.type === 'Non-AC' && !room.occupied
+    (room) => room.type === 'Non-AC' && getRoomStatus(room) === 'vacant'
   ).length;
 
   const vacantCount = rooms.filter(
-    (room) => !room.occupied
+    (room) => getRoomStatus(room) === 'vacant'
+  ).length;
+
+  const cleaningCount = rooms.filter(
+    (room) => getRoomStatus(room) === 'cleaning'
   ).length;
 
   if (!authChecked) {
@@ -527,11 +535,12 @@ export default function OwnerPortal() {
             </div>
 
             <div className="owner-stat">
-              <span>Vacant Rooms</span>
+              <span>Vacant Ready</span>
               <strong>{vacantCount}</strong>
               <small>
-                AC vacant: {vacantAcRooms} &nbsp; | &nbsp;
-                Non-AC vacant: {vacantNonAcRooms}
+                AC: {vacantAcRooms} &nbsp; | &nbsp;
+                Non-AC: {vacantNonAcRooms}
+                {cleaningCount > 0 ? ` · Cleaning: ${cleaningCount}` : ''}
               </small>
             </div>
 
@@ -560,38 +569,57 @@ export default function OwnerPortal() {
                   <div className="owner-room-grid">
                     {rooms
                       .filter((room) => room.type === type)
-                      .map((room) => (
-                        <div
-                          key={room.number}
-                          className={`owner-room ${
-                            room.occupied
-                              ? 'owner-room-occupied'
-                              : 'owner-room-vacant'
-                          }`}
-                        >
-                          <strong className="owner-room-number">
-                            {room.number}
-                          </strong>
+                      .map((room) => {
+                        const status = getRoomStatus(room);
 
-                          <strong>
-                            {room.occupied ? 'OCCUPIED' : 'VACANT'}
-                          </strong>
+                        return (
+                          <div
+                            key={room.number}
+                            className={`owner-room ${
+                              status === 'occupied'
+                                ? 'owner-room-occupied'
+                                : status === 'cleaning'
+                                  ? 'owner-room-cleaning'
+                                  : 'owner-room-vacant'
+                            }`}
+                            style={
+                              status === 'cleaning'
+                                ? {
+                                    backgroundColor: '#fef3c7',
+                                    borderColor: '#f59e0b',
+                                    color: '#92400e'
+                                  }
+                                : undefined
+                            }
+                          >
+                            <strong className="owner-room-number">
+                              {room.number}
+                            </strong>
 
-                          {room.occupied && (
-                            <>
-                              <div className="owner-room-guest">
-                                {room.manualOccupied
-                                  ? 'Not entered'
-                                  : room.guestName || 'Not entered'}
-                              </div>
+                            <strong>
+                              {status === 'occupied'
+                                ? 'OCCUPIED'
+                                : status === 'cleaning'
+                                  ? 'NEEDS CLEANING'
+                                  : 'VACANT'}
+                            </strong>
 
-                              <div className="owner-room-countdown">
-                                {formatCountdown(room.checkOut, now)}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      ))}
+                            {status === 'occupied' && (
+                              <>
+                                <div className="owner-room-guest">
+                                  {room.manualOccupied
+                                    ? 'Not entered'
+                                    : room.guestName || 'Not entered'}
+                                </div>
+
+                                <div className="owner-room-countdown">
+                                  {formatCountdown(room.checkOut, now)}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
                   </div>
                 </div>
               ))}
