@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -56,9 +55,8 @@ function App() {
   const [showRegister, setShowRegister] = useState(false);
   const [, setClock] = useState(Date.now());
 
-  // Supports both the StackBlitz URL and GitHub Pages project URL.
+  // Detect the Management Portal URL on both StackBlitz and GitHub Pages.
   const currentPath = window.location.pathname.replace(/\/+$/, '');
-
   const isOwnerPortal = currentPath.endsWith('/owner-portal');
 
   useEffect(() => {
@@ -225,6 +223,7 @@ function App() {
 
   const vacantCount = rooms.length - occupiedCount;
 
+  // Show the separate Management Portal.
   if (isOwnerPortal) {
     return <OwnerPortal />;
   }
