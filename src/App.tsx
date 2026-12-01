@@ -56,8 +56,10 @@ function App() {
   const [showRegister, setShowRegister] = useState(false);
   const [, setClock] = useState(Date.now());
 
-  const isOwnerPortal =
-    window.location.pathname.replace(/\/+$/, '') === '/owner-portal';
+  // Supports both the StackBlitz URL and GitHub Pages project URL.
+  const currentPath = window.location.pathname.replace(/\/+$/, '');
+
+  const isOwnerPortal = currentPath.endsWith('/owner-portal');
 
   useEffect(() => {
     let unsubscribe = () => {};
