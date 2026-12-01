@@ -15,11 +15,16 @@ import OwnerPortal from './OwnerPortal';
 import {
   initializeRooms,
   subscribeToRooms,
-  markRoomOccupied,
-  confirmRoomCheckout
+  confirmRoomCheckout,
+  markRoomCleaned
 } from './roomService';
 
-import type { Room } from './roomService';
+import type { Room, RoomStatus } from './roomService';
+
+function getRoomStatus(room: Room): RoomStatus {
+  if (room.status) return room.status;
+  return room.occupied ? 'occupied' : 'vacant';
+}
 
 function formatCountdown(checkOut: string | null): string {
   if (!checkOut) return 'CHECKOUT TIME NOT SET';
@@ -66,6 +71,7 @@ function App() {
   const [roomActionLoading, setRoomActionLoading] = useState<number | null>(null);
 
   const [showRegister, setShowRegister] = useState(false);
+  const [preselectedRoom, setPreselectedRoom] = useState<string>('');
   const [, setClock] = useState(Date.now());
   const [isOwnerPortal, setIsOwnerPortal] = useState<boolean>(checkIsOwnerPortal);
 
@@ -207,26 +213,49 @@ function App() {
   async function handleLogout() {
     await signOut(auth);
     setShowRegister(false);
+    setPreselectedRoom('');
   }
 
   async function handleRoomClick(room: Room) {
     setRoomError('');
+    const status = getRoomStatus(room);
+
+    // 1. VACANT -> Open Guest Register pre-filled with this room
+    if (status === 'vacant') {
+      setPreselectedRoom(String(room.number));
+      setShowRegister(true);
+      return;
+    }
+
     setRoomActionLoading(room.number);
 
     try {
-      if (!room.occupied) {
-        await markRoomOccupied(room.number);
+      // 2. OCCUPIED -> Confirm checkout and move room to CLEANING
+      if (status === 'occupied') {
+        const guestLabel = room.guestName
+          ? ` (${room.guestName})`
+          : '';
+
+        const confirmed = window.confirm(
+          `Confirm actual checkout for Room ${room.number}${guestLabel}?\n\nThis will log the checkout and mark the room as Needs Cleaning.`
+        );
+
+        if (!confirmed) return;
+
+        await confirmRoomCheckout(room.number);
         return;
       }
 
-      const confirmed = window.confirm(
-        `Confirm actual checkout for Room ${room.number}?\n\nThis will mark the room as vacant.`
-      );
+      // 3. CLEANING -> Confirm housekeeping done and mark VACANT
+      if (status === 'cleaning') {
+        const cleaned = window.confirm(
+          `Mark Room ${room.number} as Clean & Ready for guests?`
+        );
 
-      if (!confirmed) return;
+        if (!cleaned) return;
 
-      await confirmRoomCheckout(room.number);
-
+        await markRoomCleaned(room.number);
+      }
     } catch (error) {
       console.error('Room status update error:', error);
 
@@ -235,17 +264,22 @@ function App() {
           ? error.message
           : 'Unable to update room status.'
       );
-
     } finally {
       setRoomActionLoading(null);
     }
   }
 
   const occupiedCount = rooms.filter(
-    (room) => room.occupied
+    (room) => getRoomStatus(room) === 'occupied'
   ).length;
 
-  const vacantCount = rooms.length - occupiedCount;
+  const cleaningCount = rooms.filter(
+    (room) => getRoomStatus(room) === 'cleaning'
+  ).length;
+
+  const vacantCount = rooms.filter(
+    (room) => getRoomStatus(room) === 'vacant'
+  ).length;
 
   // Load the separate Management Portal.
   if (isOwnerPortal) {
@@ -318,7 +352,10 @@ function App() {
       <nav className="main-navigation">
         <button
           className={!showRegister ? 'nav-button active' : 'nav-button'}
-          onClick={() => setShowRegister(false)}
+          onClick={() => {
+            setShowRegister(false);
+            setPreselectedRoom('');
+          }}
         >
           ROOM DASHBOARD
         </button>
@@ -332,7 +369,13 @@ function App() {
       </nav>
 
       {showRegister ? (
-        <GuestRegister />
+        <GuestRegister
+          initialRoomNumber={preselectedRoom}
+          onCheckInSuccess={() => {
+            setPreselectedRoom('');
+            setShowRegister(false);
+          }}
+        />
       ) : (
         <main className="dashboard">
           <h2>ROOM DASHBOARD</h2>
@@ -354,13 +397,18 @@ function App() {
                 </div>
 
                 <div className="summary-card vacant-card">
-                  <span>Vacant Rooms</span>
+                  <span>Vacant Ready</span>
                   <strong>{vacantCount}</strong>
                 </div>
 
                 <div className="summary-card occupied-card">
                   <span>Occupied Rooms</span>
                   <strong>{occupiedCount}</strong>
+                </div>
+
+                <div className="summary-card cleaning-card">
+                  <span>Needs Cleaning</span>
+                  <strong>{cleaningCount}</strong>
                 </div>
               </section>
 
@@ -371,34 +419,46 @@ function App() {
                   <div className="room-grid">
                     {rooms
                       .filter((room) => room.type === type)
-                      .map((room) => (
-                        <button
-                          key={room.number}
-                          type="button"
-                          className={`room-tile ${
-                            room.occupied ? 'occupied' : 'vacant'
-                          }`}
-                          onClick={() => handleRoomClick(room)}
-                          disabled={roomActionLoading === room.number}
-                          title={
-                            room.occupied
-                              ? 'Click to confirm actual checkout'
-                              : 'Click to mark this room occupied'
-                          }
-                        >
-                          <strong className="room-number">
-                            {room.number}
-                          </strong>
+                      .map((room) => {
+                        const status = getRoomStatus(room);
 
-                          <span className="room-countdown">
-                            {roomActionLoading === room.number
-                              ? 'PROCESSING...'
-                              : room.occupied
-                                ? formatCountdown(room.checkOut)
-                                : 'VACANT'}
-                          </span>
-                        </button>
-                      ))}
+                        return (
+                          <button
+                            key={room.number}
+                            type="button"
+                            className={`room-tile ${status}`}
+                            onClick={() => handleRoomClick(room)}
+                            disabled={roomActionLoading === room.number}
+                            title={
+                              status === 'occupied'
+                                ? 'Click to confirm actual checkout'
+                                : status === 'cleaning'
+                                  ? 'Click to mark room clean and ready'
+                                  : 'Click to check in a guest into this room'
+                            }
+                          >
+                            <strong className="room-number">
+                              {room.number}
+                            </strong>
+
+                            {status === 'occupied' && room.guestName && (
+                              <span className="room-guest-name">
+                                {room.guestName}
+                              </span>
+                            )}
+
+                            <span className="room-countdown">
+                              {roomActionLoading === room.number
+                                ? 'PROCESSING...'
+                                : status === 'occupied'
+                                  ? formatCountdown(room.checkOut)
+                                  : status === 'cleaning'
+                                    ? 'NEEDS CLEANING'
+                                    : 'VACANT'}
+                            </span>
+                          </button>
+                        );
+                      })}
                   </div>
                 </section>
               ))}
@@ -406,9 +466,11 @@ function App() {
           )}
 
           <p className="room-instruction">
-            Click a vacant room to mark it occupied. Click an occupied
-            room to confirm actual checkout and make it vacant.
-            Use Guest Register separately when guest details are available.
+            Click a green <strong>Vacant</strong> room to check in a guest.
+            Click a red <strong>Occupied</strong> room to confirm checkout
+            (moves to housekeeping). Click an amber{' '}
+            <strong>Needs Cleaning</strong> room once cleaned to make it
+            vacant.
           </p>
         </main>
       )}

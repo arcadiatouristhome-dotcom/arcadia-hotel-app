@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -29,6 +28,11 @@ const PURPOSE_OPTIONS = [
   'Medical',
   'Other'
 ];
+
+type GuestRegisterProps = {
+  initialRoomNumber?: string;
+  onCheckInSuccess?: () => void;
+};
 
 function getIndiaDate() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -399,7 +403,10 @@ function validateFile(file: File | null, side: string) {
   }
 }
 
-function GuestRegister() {
+function GuestRegister({
+  initialRoomNumber = '',
+  onCheckInSuccess
+}: GuestRegisterProps) {
   const [visitDate, setVisitDate] = useState(getIndiaDate());
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -422,7 +429,7 @@ function GuestRegister() {
   );
 
   const [numberOfGuests, setNumberOfGuests] = useState('1');
-  const [roomNumber, setRoomNumber] = useState('');
+  const [roomNumber, setRoomNumber] = useState(initialRoomNumber);
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(true);
@@ -450,10 +457,18 @@ function GuestRegister() {
   }, []);
 
   const availableRooms = rooms.filter(
-    (room) => !room.occupied
+    (room) => room.status === 'vacant'
   );
 
   useEffect(() => {
+    if (
+      initialRoomNumber &&
+      availableRooms.some((room) => String(room.number) === initialRoomNumber)
+    ) {
+      setRoomNumber(initialRoomNumber);
+      return;
+    }
+
     const selectedRoomIsAvailable = availableRooms.some(
       (room) => String(room.number) === roomNumber
     );
@@ -465,7 +480,7 @@ function GuestRegister() {
           : ''
       );
     }
-  }, [rooms, roomNumber]);
+  }, [rooms, roomNumber, initialRoomNumber]);
 
   function handleCheckInChange(value: string) {
     setCheckIn(value);
@@ -552,9 +567,15 @@ function GuestRegister() {
             throw new Error('The selected room does not exist.');
           }
 
-          if (roomSnapshot.data().occupied) {
+          const roomData = roomSnapshot.data();
+          const currentStatus =
+            roomData.status || (roomData.occupied ? 'occupied' : 'vacant');
+
+          if (currentStatus !== 'vacant') {
             throw new Error(
-              `Room ${roomNumber} has just been occupied. Please select another room.`
+              currentStatus === 'cleaning'
+                ? `Room ${roomNumber} needs cleaning before check-in.`
+                : `Room ${roomNumber} has just been occupied. Please select another room.`
             );
           }
 
@@ -612,6 +633,7 @@ function GuestRegister() {
           });
 
           transaction.update(roomRef, {
+            status: 'occupied',
             occupied: true,
             manualOccupied: false,
             activeGuestId: guestRef.id,
@@ -715,6 +737,8 @@ function GuestRegister() {
       const newCheckIn = getLocalDateTime();
       setCheckIn(newCheckIn);
       setCheckOut(add24Hours(newCheckIn));
+
+      onCheckInSuccess?.();
 
     } catch (error) {
       console.error('Guest registration error:', error);
