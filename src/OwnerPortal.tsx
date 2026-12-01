@@ -448,6 +448,14 @@ export default function OwnerPortal() {
     (room) => getRoomStatus(room) === 'vacant'
   ).length;
 
+  const cleaningAcRooms = rooms.filter(
+    (room) => room.type === 'AC' && getRoomStatus(room) === 'cleaning'
+  ).length;
+
+  const cleaningNonAcRooms = rooms.filter(
+    (room) => room.type === 'Non-AC' && getRoomStatus(room) === 'cleaning'
+  ).length;
+
   const cleaningCount = rooms.filter(
     (room) => getRoomStatus(room) === 'cleaning'
   ).length;
@@ -538,9 +546,29 @@ export default function OwnerPortal() {
               <span>Vacant Ready</span>
               <strong>{vacantCount}</strong>
               <small>
-                AC: {vacantAcRooms} &nbsp; | &nbsp;
-                Non-AC: {vacantNonAcRooms}
-                {cleaningCount > 0 ? ` · Cleaning: ${cleaningCount}` : ''}
+                AC vacant: {vacantAcRooms} &nbsp; | &nbsp;
+                Non-AC vacant: {vacantNonAcRooms}
+              </small>
+            </div>
+
+            <div
+              className="owner-stat"
+              style={
+                cleaningCount > 0
+                  ? {
+                      borderLeft: '4px solid #f59e0b',
+                      backgroundColor: '#fffbeb'
+                    }
+                  : undefined
+              }
+            >
+              <span>Needs Cleaning</span>
+              <strong style={cleaningCount > 0 ? { color: '#b45309' } : undefined}>
+                {cleaningCount}
+              </strong>
+              <small>
+                AC: {cleaningAcRooms} &nbsp; | &nbsp;
+                Non-AC: {cleaningNonAcRooms}
               </small>
             </div>
 
